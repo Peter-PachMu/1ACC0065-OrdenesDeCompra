@@ -1,3 +1,11 @@
+// coordinador.go: la API actúa como coordinador del cluster de nodos ML.
+//
+// Cómo entrena (regresión logística distribuida, igual que en el Entregable 1):
+//  1. Se conecta por TCP a cada nodo.
+//  2. Les pide estadísticas para calcular la media y desviación globales.
+//  3. Repite N veces: envía los pesos a TODOS los nodos a la vez (una goroutine por nodo),
+//     espera sus gradientes (WaitGroup), los suma y actualiza los pesos.
+//  4. Al final pide las métricas de validación y test y guarda todo en MongoDB y Redis.
 package main
 
 import (
@@ -179,6 +187,8 @@ func entrenar(id string, iteraciones int, lr, lambda float64) {
 		ent.Segundos = ent.Fin.Sub(ent.Inicio).Seconds()
 		cambiarEstado(func(e *EstadoEntrenamiento) { e.Corriendo = false; e.Mensaje = ent.Estado })
 		guardarEntrenamiento(ent)
+		registrarLog("ERROR", "entrenamiento %s falló: %v", id, err)
+		hub.difundir(Evento{Tipo: "entrenamiento", Datos: verEstado()}, false)
 	}
 
 	nodos, err := conectarTodos()
@@ -258,6 +268,7 @@ func entrenar(id string, iteraciones int, lr, lambda float64) {
 		}
 		p := perdida / pesoTotal
 		cambiarEstado(func(e *EstadoEntrenamiento) { e.Iteracion = it; e.Perdida = p })
+		hub.difundir(Evento{Tipo: "entrenamiento", Datos: verEstado()}, false) // avance en vivo para la interfaz
 	}
 
 	// --- Métricas de validación y test (cada nodo manda su histograma y aquí se suman) ---
@@ -305,5 +316,9 @@ func entrenar(id string, iteraciones int, lr, lambda float64) {
 		cacheSet("ultimo_entrenamiento", string(texto), 0)
 	}
 	cambiarEstado(func(e *EstadoEntrenamiento) { e.Corriendo = false; e.Mensaje = "terminado" })
-	fmt.Printf("entrenamiento %s terminado en %.1f s | AUC-PR test %.4f | lift@5%% %.2f\n", id, ent.Segundos, mt.AUCPR, mt.Lift5)
+	resumen := ent
+	resumen.Pesos = nil // los pesos no hace falta enviarlos a la interfaz
+	hub.difundir(Evento{Tipo: "entrenamiento", Datos: verEstado()}, false)
+	hub.difundir(Evento{Tipo: "entrenamiento_fin", Datos: resumen}, false)
+	registrarLog("INFO", "entrenamiento %s terminado en %.1f s (AUC-PR test %.4f)", id, ent.Segundos, mt.AUCPR)
 }

@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -42,6 +43,7 @@ type Entrenamiento struct {
 // Colección "predicciones": cada consulta que respondió la API
 type Prediccion struct {
 	Fecha        time.Time         `bson:"fecha" json:"fecha"`
+	Usuario      string            `bson:"usuario" json:"usuario"`
 	Entrada      EntradaPrediccion `bson:"entrada" json:"entrada"`
 	Probabilidad float64           `bson:"probabilidad" json:"probabilidad"`
 	Nivel        string            `bson:"nivel_riesgo" json:"nivel_riesgo"`
@@ -62,6 +64,8 @@ var (
 	colEntrenamientos *mongo.Collection
 	colPredicciones   *mongo.Collection
 	colNodos          *mongo.Collection
+	colUsuarios       *mongo.Collection
+	colAccesos        *mongo.Collection
 	rdb               *redis.Client
 )
 
@@ -69,25 +73,40 @@ func contexto() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 5*time.Second)
 }
 
-// Conecta con MongoDB y Redis
+// Conecta con MongoDB y Redis. Cada uno se conecta por separado: si uno falla, el otro sigue funcionando.
 func conectarBD() error {
 	ctx, cancel := contexto()
 	defer cancel()
+	errores := []string{}
 
-	cliente, err := mongo.Connect(ctx, options.Client().ApplyURI(entorno("MONGO_URI", "mongodb://localhost:27017")))
-	if err != nil {
-		return err
+	if rdb == nil {
+		cliente := redis.NewClient(&redis.Options{Addr: entorno("REDIS_ADDR", "localhost:6379")})
+		if err := cliente.Ping(ctx).Err(); err != nil {
+			errores = append(errores, "Redis: "+err.Error())
+		} else {
+			rdb = cliente
+		}
 	}
-	if err := cliente.Ping(ctx, nil); err != nil {
-		return err
+	if colEntrenamientos == nil {
+		cliente, err := mongo.Connect(ctx, options.Client().ApplyURI(entorno("MONGO_URI", "mongodb://localhost:27017")))
+		if err == nil {
+			err = cliente.Ping(ctx, nil)
+		}
+		if err != nil {
+			errores = append(errores, "MongoDB: "+err.Error())
+		} else {
+			bd := cliente.Database("compras")
+			colEntrenamientos = bd.Collection("entrenamientos")
+			colPredicciones = bd.Collection("predicciones")
+			colNodos = bd.Collection("nodos")
+			colUsuarios = bd.Collection("usuarios")
+			colAccesos = bd.Collection("accesos")
+		}
 	}
-	bd := cliente.Database("compras")
-	colEntrenamientos = bd.Collection("entrenamientos")
-	colPredicciones = bd.Collection("predicciones")
-	colNodos = bd.Collection("nodos")
-
-	rdb = redis.NewClient(&redis.Options{Addr: entorno("REDIS_ADDR", "localhost:6379")})
-	return rdb.Ping(ctx).Err()
+	if len(errores) > 0 {
+		return fmt.Errorf("%s", strings.Join(errores, "; "))
+	}
+	return nil
 }
 
 // ---------------------------------------------------------------------------
@@ -160,6 +179,46 @@ func guardarNodo(n EstadoNodo) {
 	if err != nil {
 		fmt.Println("error guardando el nodo:", err)
 	}
+}
+
+func guardarUsuario(u Usuario) {
+	if colUsuarios == nil {
+		return
+	}
+	ctx, cancel := contexto()
+	defer cancel()
+	if _, err := colUsuarios.ReplaceOne(ctx, bson.M{"_id": u.Nombre}, u, options.Replace().SetUpsert(true)); err != nil {
+		fmt.Println("error guardando el usuario:", err)
+	}
+}
+
+// Los accesos se guardan en segundo plano para no demorar la respuesta del login
+func guardarAcceso(a Acceso) {
+	if colAccesos == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := contexto()
+		defer cancel()
+		if _, err := colAccesos.InsertOne(ctx, a); err != nil {
+			fmt.Println("error guardando el acceso:", err)
+		}
+	}()
+}
+
+func listarAccesos(n int64) ([]Acceso, error) {
+	ctx, cancel := contexto()
+	defer cancel()
+	opciones := options.Find().SetSort(bson.D{{Key: "fecha", Value: -1}}).SetLimit(n)
+	cursor, err := colAccesos.Find(ctx, bson.M{}, opciones)
+	if err != nil {
+		return nil, err
+	}
+	salida := []Acceso{}
+	if err := cursor.All(ctx, &salida); err != nil {
+		return nil, err
+	}
+	return salida, nil
 }
 
 // ---------------------------------------------------------------------------

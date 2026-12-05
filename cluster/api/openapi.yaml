@@ -1,33 +1,42 @@
 openapi: 3.0.3
 info:
   title: API de Predicción de Riesgo en Compras Públicas
-  description: |
-    Estima la probabilidad de que una orden de compra o de servicio del Estado sea anulada.
+  description: 'Estima la probabilidad de que una orden de compra o de servicio del Estado sea anulada.
+
     La API también coordina un cluster de nodos de Machine Learning (regresión logística distribuida)
+
     y guarda el historial en MongoDB, con una caché en Redis.
-  version: "1.0.0"
+
+
+
+    Versión 2: autenticación con JWT (roles admin y analista), límite de peticiones, CORS restringido y WebSocket en /ws.'
+  version: 2.0.0
 servers:
-  - url: http://localhost:8080
-    description: Servidor local (Docker Compose)
+- url: http://localhost:8080
+  description: Servidor local (Docker Compose)
 tags:
-  - name: Predicción
-  - name: Cluster
-  - name: Historial
+- name: Predicción
+- name: Cluster
+- name: Historial
+- name: Seguridad
+- name: Administración
 paths:
   /health:
     get:
       summary: Estado del servicio
       responses:
-        "200":
+        '200':
           description: El servicio está activo
           content:
             application/json:
               example:
                 estado: ok
                 modelo_cargado: true
+      security: []
   /api/predecir:
     post:
-      tags: [Predicción]
+      tags:
+      - Predicción
       summary: Probabilidad de anulación de una orden
       description: Responde en pocos milisegundos. Las consultas repetidas se sirven desde la caché de Redis.
       requestBody:
@@ -35,7 +44,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EntradaPrediccion"
+              $ref: '#/components/schemas/EntradaPrediccion'
             example:
               monto: 3500
               largo_descripcion: 60
@@ -46,7 +55,7 @@ paths:
               sector: EDUCACION
               tasa_historica_entidad: 0.05
       responses:
-        "200":
+        '200':
           description: Predicción calculada
           headers:
             X-Tiempo-ms:
@@ -56,102 +65,125 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RespuestaPrediccion"
-        "400":
+                $ref: '#/components/schemas/RespuestaPrediccion'
+        '400':
           description: Datos inválidos
           content:
             application/json:
               example:
-                error: "monto debe ser mayor que 0"
-        "503":
+                error: monto debe ser mayor que 0
+        '503':
           description: Todavía no hay un modelo cargado
+        '401': &id001
+          description: Falta el token o es inválido o venció
+        '429': &id002
+          description: 'Demasiadas peticiones: se superó el límite por minuto'
   /api/entrenar:
     post:
-      tags: [Cluster]
+      tags:
+      - Cluster
       summary: Entrena el modelo repartiendo el cálculo entre los nodos
-      description: El entrenamiento corre en segundo plano. Consulta el avance en /api/entrenar/estado.
+      description: El entrenamiento corre en segundo plano. Consulta el avance en /api/entrenar/estado. Solo para el rol admin.
       requestBody:
         required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PedidoEntrenamiento"
+              $ref: '#/components/schemas/PedidoEntrenamiento'
             example:
               iteraciones: 100
               lr: 0.5
-              lambda: 0.00001
+              lambda: 1.0e-05
       responses:
-        "202":
+        '202':
           description: Entrenamiento iniciado
           content:
             application/json:
               example:
-                id: "20261120-153000"
-                mensaje: "entrenamiento iniciado; consulta /api/entrenar/estado"
-        "409":
+                id: 20261120-153000
+                mensaje: entrenamiento iniciado; consulta /api/entrenar/estado
+        '409':
           description: Ya hay un entrenamiento en curso
+        '401': *id001
+        '429': *id002
+        '403': &id003
+          description: El rol del usuario no permite esta operación
   /api/entrenar/estado:
     get:
-      tags: [Cluster]
+      tags:
+      - Cluster
       summary: Progreso del entrenamiento en curso
       responses:
-        "200":
+        '200':
           description: Estado actual
           content:
             application/json:
               example:
                 corriendo: true
-                id: "20261120-153000"
+                id: 20261120-153000
                 iteracion: 40
                 total_iteraciones: 100
                 perdida: 0.6521
                 mensaje: iniciando
+        '401': *id001
+        '429': *id002
   /api/nodos:
     get:
-      tags: [Cluster]
+      tags:
+      - Cluster
       summary: Estado de los nodos del cluster
-      description: Hace un ping TCP a cada nodo y mide su tiempo de respuesta.
+      description: Hace un ping TCP a cada nodo y mide su tiempo de respuesta. Solo para el rol admin.
       responses:
-        "200":
+        '200':
           description: Lista de nodos
           content:
             application/json:
               example:
-                - direccion: "nodo1:9001"
-                  activo: true
-                  latencia_ms: 1.8
-                  muestras_train: 1019078
-                  revisado: "2026-11-20T15:30:00Z"
+              - direccion: nodo1:9001
+                activo: true
+                latencia_ms: 1.8
+                muestras_train: 1019078
+                revisado: '2026-11-20T15:30:00Z'
+        '401': *id001
+        '429': *id002
+        '403': *id003
   /api/entrenamientos:
     get:
-      tags: [Historial]
+      tags:
+      - Historial
       summary: Últimos 10 entrenamientos guardados en MongoDB
       responses:
-        "200":
+        '200':
           description: Lista de entrenamientos
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Entrenamiento"
-        "503":
+                  $ref: '#/components/schemas/Entrenamiento'
+        '503':
           description: MongoDB no está disponible
+        '401': *id001
+        '429': *id002
   /api/predicciones:
     get:
-      tags: [Historial]
+      tags:
+      - Historial
       summary: Últimas 20 predicciones guardadas en MongoDB
       responses:
-        "200":
+        '200':
           description: Lista de predicciones
-        "503":
+        '503':
           description: MongoDB no está disponible
+        '401': *id001
+        '429': *id002
   /api/metricas:
     get:
-      tags: [Historial]
+      tags:
+      - Historial
       summary: Latencia de las predicciones y último entrenamiento
       responses:
-        "200":
+        '200':
           description: Métricas del servicio
           content:
             application/json:
@@ -163,11 +195,117 @@ paths:
                   p95_ms: 0.9
                   max_ms: 2.1
                 modelo_cargado: true
+        '401': *id001
+        '429': *id002
+  /api/login:
+    post:
+      tags:
+      - Seguridad
+      summary: Inicio de sesión
+      security: []
+      description: 'Devuelve un token JWT (vence en 2 horas). Usuarios iniciales: admin y analista. Máximo 5 intentos por
+        minuto por IP.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - usuario
+              - clave
+              properties:
+                usuario:
+                  type: string
+                clave:
+                  type: string
+            example:
+              usuario: analista
+              clave: analista2026
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              example:
+                token: eyJhbGciOi...
+                usuario: analista
+                rol: analista
+                expira: '2026-12-04T18:00:00Z'
+        '401':
+          description: Usuario o clave incorrectos
+        '429':
+          description: Demasiados intentos de inicio de sesión
+  /api/impacto:
+    get:
+      tags:
+      - Historial
+      summary: Resultados de la evaluación de impacto social (los genera cluster/evaluacion)
+      responses:
+        '200':
+          description: Correcto
+        '401': *id001
+        '429': *id002
+  /api/admin/cluster:
+    get:
+      tags:
+      - Administración
+      summary: CPU, memoria y latencia de cada nodo y de la API
+      responses:
+        '200':
+          description: Correcto
+        '401': *id001
+        '429': *id002
+        '403': *id003
+      description: Solo para el rol admin.
+  /api/admin/logs:
+    get:
+      tags:
+      - Administración
+      summary: Registro del sistema (parámetros n y nivel)
+      responses:
+        '200':
+          description: Correcto
+        '401': *id001
+        '429': *id002
+        '403': *id003
+      description: Solo para el rol admin.
+  /api/admin/accesos:
+    get:
+      tags:
+      - Administración
+      summary: Historial de inicios de sesión guardado en MongoDB
+      responses:
+        '200':
+          description: Correcto
+        '401': *id001
+        '429': *id002
+        '403': *id003
+      description: Solo para el rol admin.
+  /ws:
+    get:
+      tags:
+      - Seguridad
+      summary: WebSocket con eventos en tiempo real
+      security: []
+      description: 'Conexión WebSocket: /ws?token=<jwt>. Eventos: entrenamiento, entrenamiento_fin, prediccion (todos); cluster
+        y log (solo admin).'
+      responses:
+        '101':
+          description: Conexión establecida
+        '401':
+          description: Token inválido
 components:
   schemas:
     EntradaPrediccion:
       type: object
-      required: [monto, largo_descripcion, objeto, tipo_contratacion, sector, tasa_historica_entidad]
+      required:
+      - monto
+      - largo_descripcion
+      - objeto
+      - tipo_contratacion
+      - sector
+      - tasa_historica_entidad
       properties:
         monto:
           type: number
@@ -183,13 +321,32 @@ components:
           description: El contratista es persona jurídica (RUC que empieza con 20)
         objeto:
           type: string
-          enum: [BIENES, SERVICIOS, CONSULTORIA_OBRAS]
+          enum:
+          - BIENES
+          - SERVICIOS
+          - CONSULTORIA_OBRAS
         tipo_contratacion:
           type: string
-          enum: [HASTA_8_UIT, SIN_PROCESO, PROCESO_SELECCION, EXONERACION, CATALOGO, REGIMEN_ESPECIAL, CONVENIO, SERVICIO_PUBLICO, DECRETO_URGENCIA]
+          enum:
+          - HASTA_8_UIT
+          - SIN_PROCESO
+          - PROCESO_SELECCION
+          - EXONERACION
+          - CATALOGO
+          - REGIMEN_ESPECIAL
+          - CONVENIO
+          - SERVICIO_PUBLICO
+          - DECRETO_URGENCIA
         sector:
           type: string
-          enum: [SALUD, EDUCACION, MUNICIPAL, GOBIERNO_REGIONAL, SEGURIDAD_JUSTICIA, SANEAMIENTO, OTRO]
+          enum:
+          - SALUD
+          - EDUCACION
+          - MUNICIPAL
+          - GOBIERNO_REGIONAL
+          - SEGURIDAD_JUSTICIA
+          - SANEAMIENTO
+          - OTRO
         tasa_historica_entidad:
           type: number
           minimum: 0
@@ -203,11 +360,29 @@ components:
           description: Probabilidad estimada de que la orden sea anulada
         nivel_riesgo:
           type: string
-          enum: [BAJO, MEDIO, ALTO]
+          enum:
+          - BAJO
+          - MEDIO
+          - ALTO
         desde_cache:
           type: boolean
         tiempo_ms:
           type: number
+        factores:
+          type: array
+          description: Los 4 grupos de variables que más influyeron
+          items:
+            type: object
+            properties:
+              variable:
+                type: string
+              aporte:
+                type: number
+              efecto:
+                type: string
+                enum:
+                - aumenta
+                - reduce
     PedidoEntrenamiento:
       type: object
       properties:
@@ -221,7 +396,7 @@ components:
           default: 0.5
         lambda:
           type: number
-          default: 0.00001
+          default: 1.0e-05
     Entrenamiento:
       type: object
       properties:
@@ -241,3 +416,10 @@ components:
           type: number
         segundos:
           type: number
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+- bearerAuth: []

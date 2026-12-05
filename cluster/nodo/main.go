@@ -1,3 +1,13 @@
+// nodo: un nodo de cómputo del cluster de Machine Learning.
+//
+// Qué hace:
+//  1. Al arrancar, lee dataset_limpio.csv pero SOLO se queda con su parte de las filas
+//     (el nodo 0 toma las filas 0, K, 2K...; el nodo 1 las filas 1, K+1...; etc.).
+//  2. Abre un servidor TCP y espera mensajes del coordinador (la API).
+//  3. Cuando el coordinador le manda los pesos del modelo, calcula el gradiente de SU parte
+//     de los datos usando varias goroutines y le devuelve el resultado.
+//
+// Los mensajes son JSON, uno por línea, y se definen en el paquete cluster/ml.
 package main
 
 import (
@@ -23,6 +33,9 @@ type Fila struct {
 
 // Los datos de este nodo (se cargan una sola vez al arrancar)
 var train, val, test []Fila
+
+// Mide el uso de CPU de este nodo para el panel de administración
+var medidorCPU = ml.NuevoMedidorCPU()
 
 func entorno(clave, defecto string) string {
 	if v := os.Getenv(clave); v != "" {
@@ -197,6 +210,8 @@ func atender(conn net.Conn) {
 		switch m.Tipo {
 		case "ping":
 			r = ml.Respuesta{N: len(train)}
+		case "metricas":
+			r = ml.Respuesta{N: len(train), CPU: medidorCPU.Valor(), MemMB: ml.MemoriaMB(), Goroutines: runtime.NumGoroutine()}
 		case "stats":
 			r = estadisticas()
 		case "normalizar":

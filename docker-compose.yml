@@ -1,3 +1,6 @@
+# Sistema completo: interfaz web + API (coordinador) + 3 nodos ML + MongoDB + Redis
+# Abre http://localhost:3000 (interfaz) · http://localhost:8080/swagger/ (documentación de la API)
+# Las claves de abajo son de demostración: cámbialas con un archivo .env (JWT_SECRET, ADMIN_CLAVE, ANALISTA_CLAVE).
 services:
   mongo:
     image: mongo:7
@@ -11,11 +14,7 @@ services:
     build:
       context: .
       args: { SERVICIO: nodo }
-    environment:
-      NODO_ID: "0"
-      TOTAL_NODOS: "3"
-      PUERTO: "9001"
-      DATASET: /datos/dataset_limpio.csv
+    environment: { NODO_ID: "0", TOTAL_NODOS: "3", PUERTO: "9001", DATASET: /datos/dataset_limpio.csv }
     volumes:
       - ./dataset_limpio.csv:/datos/dataset_limpio.csv:ro
 
@@ -23,11 +22,7 @@ services:
     build:
       context: .
       args: { SERVICIO: nodo }
-    environment:
-      NODO_ID: "1"
-      TOTAL_NODOS: "3"
-      PUERTO: "9001"
-      DATASET: /datos/dataset_limpio.csv
+    environment: { NODO_ID: "1", TOTAL_NODOS: "3", PUERTO: "9001", DATASET: /datos/dataset_limpio.csv }
     volumes:
       - ./dataset_limpio.csv:/datos/dataset_limpio.csv:ro
 
@@ -35,11 +30,7 @@ services:
     build:
       context: .
       args: { SERVICIO: nodo }
-    environment:
-      NODO_ID: "2"
-      TOTAL_NODOS: "3"
-      PUERTO: "9001"
-      DATASET: /datos/dataset_limpio.csv
+    environment: { NODO_ID: "2", TOTAL_NODOS: "3", PUERTO: "9001", DATASET: /datos/dataset_limpio.csv }
     volumes:
       - ./dataset_limpio.csv:/datos/dataset_limpio.csv:ro
 
@@ -55,14 +46,25 @@ services:
       REDIS_ADDR: redis:6379
       NODOS: nodo1:9001,nodo2:9001,nodo3:9001
       MODELO: /datos/modelo.txt
+      IMPACTO: /datos/impacto.json
+      # Seguridad
+      JWT_SECRET: ${JWT_SECRET:-cambia-esta-clave-secreta-2026}
+      ADMIN_CLAVE: ${ADMIN_CLAVE:-admin2026}
+      ANALISTA_CLAVE: ${ANALISTA_CLAVE:-analista2026}
+      ORIGENES_PERMITIDOS: http://localhost:3000,http://localhost:8080
+      CONFIAR_PROXY: "true"          # detrás de nginx se usa X-Real-IP para el límite de peticiones
+      LIMITE_POR_MIN: "600"          # peticiones por minuto y por IP
+      LIMITE_LOGIN_POR_MIN: "5"      # intentos de login por minuto y por IP
     volumes:
       - ./modelo.txt:/datos/modelo.txt:ro
-    depends_on:
-      - mongo
-      - redis
-      - nodo1
-      - nodo2
-      - nodo3
+      - ./impacto.json:/datos/impacto.json:ro
+    depends_on: [mongo, redis, nodo1, nodo2, nodo3]
+
+  web:
+    build: ./web
+    ports:
+      - "3000:80"
+    depends_on: [api]
 
 volumes:
   mongo_datos:

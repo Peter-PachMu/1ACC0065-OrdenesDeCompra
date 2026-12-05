@@ -1,16 +1,19 @@
+// Paquete ml: código que comparten los nodos y la API (el "idioma común" del cluster).
+// Aquí están los mensajes que viajan por TCP y las funciones matemáticas básicas.
 package ml
 
 import "math"
 
 const NF = 24     // cantidad de variables (igual que en data_loader.go y ml_engine.go)
-const Bins = 2000 // casilleros del histograma de puntajes 
+const Bins = 2000 // casilleros del histograma de puntajes (para calcular métricas entre nodos)
 const zMin = -10.0
 const zMax = 10.0
 
 // Columnas continuas que se estandarizan: x0 (log monto), x1 (largo descripción), x23 (tasa histórica)
 var ColsContinuas = []int{0, 1, 23}
 
-
+// Mensaje: lo que el coordinador (la API) le envía a un nodo.
+// Tipos: "ping", "stats", "normalizar", "gradiente", "evaluar", "metricas"
 type Mensaje struct {
 	Tipo    string    `json:"tipo"`
 	W       []float64 `json:"w,omitempty"`        // pesos actuales del modelo
@@ -22,16 +25,19 @@ type Mensaje struct {
 
 // Respuesta: lo que el nodo le contesta al coordinador
 type Respuesta struct {
-	Error     string    `json:"error,omitempty"`
-	N         int       `json:"n"`
-	Positivos int       `json:"positivos"`
-	Suma      []float64 `json:"suma,omitempty"`      // suma de cada variable continua
-	SumaCuad  []float64 `json:"suma_cuad,omitempty"` // suma de cuadrados
-	Grad      []float64 `json:"grad,omitempty"`      // gradiente parcial
-	Peso      float64   `json:"peso"`
-	Perdida   float64   `json:"perdida"`
-	HistPos   []int     `json:"hist_pos,omitempty"` // histograma de puntajes de las anuladas
-	HistNeg   []int     `json:"hist_neg,omitempty"` // histograma de puntajes de las no anuladas
+	Error      string    `json:"error,omitempty"`
+	N          int       `json:"n"`
+	Positivos  int       `json:"positivos"`
+	Suma       []float64 `json:"suma,omitempty"`      // suma de cada variable continua
+	SumaCuad   []float64 `json:"suma_cuad,omitempty"` // suma de cuadrados
+	Grad       []float64 `json:"grad,omitempty"`      // gradiente parcial
+	Peso       float64   `json:"peso"`
+	Perdida    float64   `json:"perdida"`
+	HistPos    []int     `json:"hist_pos,omitempty"`   // histograma de puntajes de las anuladas
+	HistNeg    []int     `json:"hist_neg,omitempty"`   // histograma de puntajes de las no anuladas
+	CPU        float64   `json:"cpu,omitempty"`        // % de CPU del proceso (mensaje "metricas")
+	MemMB      float64   `json:"mem_mb,omitempty"`     // memoria usada en MB
+	Goroutines int       `json:"goroutines,omitempty"` // goroutines activas
 }
 
 func Sigmoide(z float64) float64 {

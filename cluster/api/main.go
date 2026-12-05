@@ -1,15 +1,22 @@
 // api: servidor HTTP del proyecto (también es el coordinador del cluster de nodos ML).
 //
-// Endpoints:
-//   GET  /health                    estado del servicio
-//   POST /api/predecir              probabilidad de anulación de una orden (responde en pocos ms)
-//   POST /api/entrenar              entrena el modelo repartiendo el cálculo entre los nodos
-//   GET  /api/entrenar/estado       progreso del entrenamiento en curso
-//   GET  /api/entrenamientos        historial de entrenamientos (MongoDB)
-//   GET  /api/nodos                 estado de los nodos del cluster
-//   GET  /api/predicciones          últimas predicciones guardadas (MongoDB)
-//   GET  /api/metricas              latencia de las predicciones y último entrenamiento
-//   GET  /swagger/                  documentación interactiva (Swagger UI)
+// Endpoints (rol necesario entre paréntesis):
+//
+//	GET  /health                    estado del servicio (público)
+//	POST /api/login                 inicio de sesión: devuelve un token JWT (público)
+//	POST /api/predecir              probabilidad de anulación de una orden (admin o analista)
+//	GET  /api/entrenar/estado       progreso del entrenamiento en curso (admin o analista)
+//	GET  /api/entrenamientos        historial de entrenamientos (admin o analista)
+//	GET  /api/predicciones          últimas predicciones guardadas (admin o analista)
+//	GET  /api/metricas              latencia de las predicciones y último entrenamiento (admin o analista)
+//	GET  /api/impacto               resultados de la evaluación de impacto social (admin o analista)
+//	POST /api/entrenar              entrena el modelo repartiendo el cálculo entre los nodos (solo admin)
+//	GET  /api/nodos                 estado de los nodos del cluster (solo admin)
+//	GET  /api/admin/cluster         métricas de CPU, memoria y latencia del cluster (solo admin)
+//	GET  /api/admin/logs            registro del sistema (solo admin)
+//	GET  /api/admin/accesos         historial de inicios de sesión (solo admin)
+//	GET  /ws?token=...              WebSocket con datos en tiempo real (admin o analista)
+//	GET  /swagger/                  documentación interactiva (Swagger UI) (público)
 package main
 
 import (
@@ -24,6 +31,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"compras/cluster/ml"
@@ -123,11 +131,19 @@ type EntradaPrediccion struct {
 	TasaHistoricaEntidad float64 `json:"tasa_historica_entidad" bson:"tasa_historica_entidad"`
 }
 
+// Factor explica cuánto aportó un grupo de variables al riesgo de una orden
+type Factor struct {
+	Variable string  `json:"variable"`
+	Aporte   float64 `json:"aporte"` // en unidades de log-odds: positivo = aumenta el riesgo
+	Efecto   string  `json:"efecto"` // "aumenta" o "reduce"
+}
+
 type RespuestaPrediccion struct {
-	Probabilidad float64 `json:"probabilidad"`
-	NivelRiesgo  string  `json:"nivel_riesgo"`
-	DesdeCache   bool    `json:"desde_cache"`
-	TiempoMs     float64 `json:"tiempo_ms"`
+	Probabilidad float64  `json:"probabilidad"`
+	NivelRiesgo  string   `json:"nivel_riesgo"`
+	DesdeCache   bool     `json:"desde_cache"`
+	TiempoMs     float64  `json:"tiempo_ms"`
+	Factores     []Factor `json:"factores,omitempty"`
 }
 
 // El orden de estas listas es el mismo orden de las variables one-hot de data_loader.go
@@ -190,6 +206,52 @@ func calcular(e EntradaPrediccion, m Modelo) float64 {
 	return ml.Sigmoide(z - math.Log(m.PesoPos))
 }
 
+// armarVector convierte los datos de una orden en el vector de 24 variables (ya estandarizado)
+func armarVector(e EntradaPrediccion, m Modelo) [ml.NF]float64 {
+	var x [ml.NF]float64
+	x[0] = math.Log1p(e.Monto)
+	x[1] = float64(e.LargoDescripcion)
+	if e.FinDeMes {
+		x[2] = 1
+	}
+	if e.PersonaJuridica {
+		x[3] = 1
+	}
+	x[4+indice(objetos, e.Objeto)] = 1
+	x[7+indice(tiposContratacion, e.TipoContratacion)] = 1
+	x[16+indice(sectores, e.Sector)] = 1
+	x[23] = e.TasaHistoricaEntidad
+	ml.Estandarizar(&x, m.Media, m.Desv)
+	return x
+}
+
+// explicar calcula cuánto aporta cada grupo de variables al puntaje de riesgo (los 4 más importantes)
+func explicar(e EntradaPrediccion, m Modelo) []Factor {
+	x := armarVector(e, m)
+	grupos := []struct {
+		nombre   string
+		ini, fin int
+	}{
+		{"Monto de la orden", 0, 1}, {"Largo de la descripción", 1, 2}, {"Emisión a fin de mes", 2, 3},
+		{"Tipo de contratista", 3, 4}, {"Objeto contractual", 4, 7}, {"Tipo de contratación", 7, 16},
+		{"Sector de la entidad", 16, 23}, {"Historial de anulación de la entidad", 23, 24},
+	}
+	factores := []Factor{}
+	for _, g := range grupos {
+		aporte := 0.0
+		for j := g.ini; j < g.fin; j++ {
+			aporte += m.W[j] * x[j]
+		}
+		efecto := "aumenta"
+		if aporte < 0 {
+			efecto = "reduce"
+		}
+		factores = append(factores, Factor{Variable: g.nombre, Aporte: math.Round(aporte*1000) / 1000, Efecto: efecto})
+	}
+	sort.Slice(factores, func(i, j int) bool { return math.Abs(factores[i].Aporte) > math.Abs(factores[j].Aporte) })
+	return factores[:4]
+}
+
 // Los umbrales salen de lo observado en validación: el 5 % de mayor riesgo tenía alrededor de 4 % de anuladas
 func nivel(p float64) string {
 	if p >= 0.04 {
@@ -206,7 +268,7 @@ func nivel(p float64) string {
 // ---------------------------------------------------------------------------
 
 var (
-	latencias    []float64
+	latencias        []float64
 	candadoLatencias sync.Mutex
 )
 
@@ -295,11 +357,20 @@ func predecir(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ms := float64(time.Since(inicio).Microseconds()) / 1000
-	resp := RespuestaPrediccion{Probabilidad: prob, NivelRiesgo: nivel(prob), DesdeCache: desdeCache, TiempoMs: ms}
+	resp := RespuestaPrediccion{Probabilidad: prob, NivelRiesgo: nivel(prob), DesdeCache: desdeCache, TiempoMs: ms,
+		Factores: explicar(e, m)}
 	registrarLatencia(ms)
-	// guardamos en MongoDB en segundo plano (otra goroutine) para no demorar la respuesta
-	go guardarPrediccion(Prediccion{Fecha: time.Now(), Entrada: e, Probabilidad: prob, Nivel: resp.NivelRiesgo,
-		LatenciaMs: ms, DesdeCache: desdeCache})
+	atomic.AddUint64(&totalPredicciones, 1)
+	usuario := "-"
+	if c := usuarioDe(r); c != nil {
+		usuario = c.Subject
+	}
+	// guardamos en MongoDB y avisamos a la interfaz en segundo plano (otra goroutine) para no demorar la respuesta
+	go guardarPrediccion(Prediccion{Fecha: time.Now(), Usuario: usuario, Entrada: e, Probabilidad: prob,
+		Nivel: resp.NivelRiesgo, LatenciaMs: ms, DesdeCache: desdeCache})
+	go hub.difundir(Evento{Tipo: "prediccion", Datos: map[string]interface{}{
+		"usuario": usuario, "probabilidad": prob, "nivel_riesgo": resp.NivelRiesgo, "sector": e.Sector,
+		"objeto": e.Objeto, "monto": e.Monto, "tiempo_ms": ms}}, false)
 
 	w.Header().Set("X-Tiempo-ms", strconv.FormatFloat(ms, 'f', 3, 64))
 	responderJSON(w, 200, resp)
@@ -401,53 +472,37 @@ const paginaSwagger = `<!DOCTYPE html>
 <script>SwaggerUIBundle({url: "/openapi.yaml", dom_id: "#swagger-ui"});</script>
 </body></html>`
 
-// Permite que otras páginas (como el futuro frontend) llamen a la API
-func cors(siguiente http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		siguiente.ServeHTTP(w, r)
-	})
-}
-
 func main() {
 	// Conectar con las bases de datos (se reintenta porque pueden demorar en arrancar)
-	for intento := 1; intento <= 15; intento++ {
+	intentos := enteroEntorno("BD_INTENTOS", 15)
+	for intento := 1; intento <= intentos; intento++ {
 		err := conectarBD()
 		if err == nil {
-			fmt.Println("conectado a MongoDB y Redis")
+			registrarLog("INFO", "conectado a MongoDB y Redis")
 			break
 		}
-		fmt.Printf("esperando a las bases de datos (%d/15): %v\n", intento, err)
-		if intento == 15 {
-			fmt.Println("AVISO: sin bases de datos; la API funcionará pero no guardará el historial")
+		fmt.Printf("esperando a las bases de datos (%d/%d): %v\n", intento, intentos, err)
+		if intento == intentos {
+			registrarLog("AVISO", "sin bases de datos: la API funcionará pero no guardará el historial")
 			break
 		}
 		time.Sleep(2 * time.Second)
 	}
 
+	iniciarSeguridad() // clave JWT y usuarios iniciales
+
 	// Cargar el modelo que dejó ml_engine.go
 	if m, err := cargarModelo(entorno("MODELO", "modelo.txt")); err != nil {
-		fmt.Println("AVISO: no se cargó el modelo:", err)
+		registrarLog("AVISO", "no se cargó el modelo: %v", err)
 	} else {
 		establecerModelo(m)
-		fmt.Println("modelo cargado correctamente")
+		registrarLog("INFO", "modelo cargado correctamente")
 	}
 
 	mux := http.NewServeMux()
+	// Públicos
 	mux.HandleFunc("/health", health)
-	mux.HandleFunc("/api/predecir", predecir)
-	mux.HandleFunc("/api/entrenar", entrenarHandler)
-	mux.HandleFunc("/api/entrenar/estado", estadoHandler)
-	mux.HandleFunc("/api/entrenamientos", entrenamientosHandler)
-	mux.HandleFunc("/api/nodos", nodosHandler)
-	mux.HandleFunc("/api/predicciones", prediccionesHandler)
-	mux.HandleFunc("/api/metricas", metricasHandler)
+	mux.HandleFunc("/api/login", loginHandler)
 	mux.HandleFunc("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
 		w.Write(openapiYAML)
@@ -456,6 +511,21 @@ func main() {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, paginaSwagger)
 	})
+	// Admin y analista
+	ambos := []string{RolAdmin, RolAnalista}
+	mux.HandleFunc("/api/predecir", protegido(predecir, ambos...))
+	mux.HandleFunc("/api/entrenar/estado", protegido(estadoHandler, ambos...))
+	mux.HandleFunc("/api/entrenamientos", protegido(entrenamientosHandler, ambos...))
+	mux.HandleFunc("/api/predicciones", protegido(prediccionesHandler, ambos...))
+	mux.HandleFunc("/api/metricas", protegido(metricasHandler, ambos...))
+	mux.HandleFunc("/api/impacto", protegido(impactoHandler, ambos...))
+	mux.HandleFunc("/ws", wsHandler) // valida el token por su cuenta (viene en la URL)
+	// Solo administrador
+	mux.HandleFunc("/api/entrenar", protegido(entrenarHandler, RolAdmin))
+	mux.HandleFunc("/api/nodos", protegido(nodosHandler, RolAdmin))
+	mux.HandleFunc("/api/admin/cluster", protegido(clusterHandler, RolAdmin))
+	mux.HandleFunc("/api/admin/logs", protegido(logsHandler, RolAdmin))
+	mux.HandleFunc("/api/admin/accesos", protegido(accesosHandler, RolAdmin))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
@@ -464,9 +534,19 @@ func main() {
 		http.Redirect(w, r, "/swagger/", http.StatusFound)
 	})
 
+	iniciarTelemetria()
+
 	puerto := entorno("PUERTO", "8080")
-	fmt.Println("API escuchando en el puerto", puerto, "- documentación en /swagger/")
-	if err := http.ListenAndServe(":"+puerto, cors(mux)); err != nil {
+	servidor := &http.Server{
+		Addr:              ":" + puerto,
+		Handler:           seguridad(mux),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	registrarLog("INFO", "API escuchando en el puerto %s (documentación en /swagger/)", puerto)
+	if err := servidor.ListenAndServe(); err != nil {
 		fmt.Println("error del servidor:", err)
 		os.Exit(1)
 	}

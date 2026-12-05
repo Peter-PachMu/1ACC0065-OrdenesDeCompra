@@ -1,0 +1,708 @@
+{
+  "anuladas": 7388,
+  "auc_pr": 0.034136694672970265,
+  "auc_pr_azar": 0.015237482391715495,
+  "conjunto": "prueba (excluye anulaciones masivas)",
+  "cortes": [
+    {
+      "pct_revisado": 1,
+      "ordenes_revisadas": 4849,
+      "anuladas_halladas": 288,
+      "recall": 3.898213318895506,
+      "precision": 5.939368942049907,
+      "lift": 3.897867632830931,
+      "monto_anulado_hallado": 2355287.0304238107,
+      "pct_monto_anulado": 1.8162140317325788,
+      "anuladas_halladas_al_azar": 73.88655211742844
+    },
+    {
+      "pct_revisado": 2,
+      "ordenes_revisadas": 9698,
+      "anuladas_halladas": 699,
+      "recall": 9.461288576069302,
+      "precision": 7.207671684883481,
+      "lift": 4.730224783591702,
+      "monto_anulado_hallado": 4494412.854078795,
+      "pct_monto_anulado": 3.465741365929551,
+      "anuladas_halladas_al_azar": 147.77310423485687
+    },
+    {
+      "pct_revisado": 5,
+      "ordenes_revisadas": 24243,
+      "anuladas_halladas": 1199,
+      "recall": 16.22902003248511,
+      "precision": 4.945757538258467,
+      "lift": 3.2457839235617016,
+      "monto_anulado_hallado": 9318551.911917554,
+      "pct_monto_anulado": 7.1857419156287365,
+      "anuladas_halladas_al_azar": 369.40228562235876
+    },
+    {
+      "pct_revisado": 10,
+      "ordenes_revisadas": 48486,
+      "anuladas_halladas": 2162,
+      "recall": 29.26367081754196,
+      "precision": 4.459019098296415,
+      "lift": 2.9263489752879064,
+      "monto_anulado_hallado": 23406282.94394073,
+      "pct_monto_anulado": 18.049103554838783,
+      "anuladas_halladas_al_azar": 738.8045712447175
+    },
+    {
+      "pct_revisado": 20,
+      "ordenes_revisadas": 96972,
+      "anuladas_halladas": 3107,
+      "recall": 42.05468327016784,
+      "precision": 3.2040176545807038,
+      "lift": 2.1027211531497514,
+      "monto_anulado_hallado": 32499029.169435315,
+      "pct_monto_anulado": 25.060721700910396,
+      "anuladas_halladas_al_azar": 1477.609142489435
+    }
+  ],
+  "curva": [
+    {
+      "pct_anuladas": 3.898213318895506,
+      "pct_monto": 1.8162140317325788,
+      "pct_revisado": 1
+    },
+    {
+      "pct_anuladas": 9.461288576069302,
+      "pct_monto": 3.465741365929551,
+      "pct_revisado": 2
+    },
+    {
+      "pct_anuladas": 12.384948565240931,
+      "pct_monto": 4.9595918052528365,
+      "pct_revisado": 3
+    },
+    {
+      "pct_anuladas": 14.279913373037358,
+      "pct_monto": 6.258312263824292,
+      "pct_revisado": 4
+    },
+    {
+      "pct_anuladas": 16.22902003248511,
+      "pct_monto": 7.1857419156287365,
+      "pct_revisado": 5
+    },
+    {
+      "pct_anuladas": 18.178126691932864,
+      "pct_monto": 8.623532360361803,
+      "pct_revisado": 6
+    },
+    {
+      "pct_anuladas": 22.15755278830536,
+      "pct_monto": 11.41076805198634,
+      "pct_revisado": 7
+    },
+    {
+      "pct_anuladas": 26.08283703302653,
+      "pct_monto": 15.608132938577237,
+      "pct_revisado": 8
+    },
+    {
+      "pct_anuladas": 27.747698971304818,
+      "pct_monto": 16.71102524902963,
+      "pct_revisado": 9
+    },
+    {
+      "pct_anuladas": 29.26367081754196,
+      "pct_monto": 18.049103554838783,
+      "pct_revisado": 10
+    },
+    {
+      "pct_anuladas": 30.60368164591229,
+      "pct_monto": 18.401071578032898,
+      "pct_revisado": 11
+    },
+    {
+      "pct_anuladas": 31.997834325933947,
+      "pct_monto": 18.86834760848486,
+      "pct_revisado": 12
+    },
+    {
+      "pct_anuladas": 33.6897671900379,
+      "pct_monto": 21.257109171840803,
+      "pct_revisado": 13
+    },
+    {
+      "pct_anuladas": 35.00270709258257,
+      "pct_monto": 21.811794351077385,
+      "pct_revisado": 14
+    },
+    {
+      "pct_anuladas": 36.41039523551706,
+      "pct_monto": 22.30724560592282,
+      "pct_revisado": 15
+    },
+    {
+      "pct_anuladas": 37.60151597184624,
+      "pct_monto": 23.097621508385274,
+      "pct_revisado": 16
+    },
+    {
+      "pct_anuladas": 38.846778559826745,
+      "pct_monto": 23.531042060249376,
+      "pct_revisado": 17
+    },
+    {
+      "pct_anuladas": 39.79426096372496,
+      "pct_monto": 23.92665560679232,
+      "pct_revisado": 18
+    },
+    {
+      "pct_anuladas": 41.02598808879264,
+      "pct_monto": 24.532256031166952,
+      "pct_revisado": 19
+    },
+    {
+      "pct_anuladas": 42.05468327016784,
+      "pct_monto": 25.060721700910396,
+      "pct_revisado": 20
+    },
+    {
+      "pct_anuladas": 43.340552246886844,
+      "pct_monto": 27.09008008471004,
+      "pct_revisado": 21
+    },
+    {
+      "pct_anuladas": 44.54520844612886,
+      "pct_monto": 27.91160475331563,
+      "pct_revisado": 22
+    },
+    {
+      "pct_anuladas": 45.77693557119653,
+      "pct_monto": 28.93735251118829,
+      "pct_revisado": 23
+    },
+    {
+      "pct_anuladas": 47.1304818624797,
+      "pct_monto": 29.686591224681884,
+      "pct_revisado": 24
+    },
+    {
+      "pct_anuladas": 48.26746074715755,
+      "pct_monto": 31.188982516369077,
+      "pct_revisado": 25
+    },
+    {
+      "pct_anuladas": 49.41797509474824,
+      "pct_monto": 31.732585532680297,
+      "pct_revisado": 26
+    },
+    {
+      "pct_anuladas": 50.59556036816459,
+      "pct_monto": 32.34977710824766,
+      "pct_revisado": 27
+    },
+    {
+      "pct_anuladas": 51.65132647536546,
+      "pct_monto": 33.966030534308,
+      "pct_revisado": 28
+    },
+    {
+      "pct_anuladas": 52.896589063345964,
+      "pct_monto": 35.302446427126924,
+      "pct_revisado": 29
+    },
+    {
+      "pct_anuladas": 53.89821331889551,
+      "pct_monto": 36.0298711049951,
+      "pct_revisado": 30
+    },
+    {
+      "pct_anuladas": 55.10286951813752,
+      "pct_monto": 38.12278065680102,
+      "pct_revisado": 31
+    },
+    {
+      "pct_anuladas": 56.239848402815376,
+      "pct_monto": 39.094813210649946,
+      "pct_revisado": 32
+    },
+    {
+      "pct_anuladas": 57.079047103410936,
+      "pct_monto": 40.187688466553986,
+      "pct_revisado": 33
+    },
+    {
+      "pct_anuladas": 58.09420682187331,
+      "pct_monto": 43.57631873657824,
+      "pct_revisado": 34
+    },
+    {
+      "pct_anuladas": 58.91987005955604,
+      "pct_monto": 45.30865024209082,
+      "pct_revisado": 35
+    },
+    {
+      "pct_anuladas": 59.82674607471576,
+      "pct_monto": 47.47914599895787,
+      "pct_revisado": 36
+    },
+    {
+      "pct_anuladas": 60.855441256090955,
+      "pct_monto": 49.17029841441911,
+      "pct_revisado": 37
+    },
+    {
+      "pct_anuladas": 61.721710882512184,
+      "pct_monto": 52.99454004784912,
+      "pct_revisado": 38
+    },
+    {
+      "pct_anuladas": 62.69626421223606,
+      "pct_monto": 53.497289437378676,
+      "pct_revisado": 39
+    },
+    {
+      "pct_anuladas": 63.64374661613427,
+      "pct_monto": 55.988893778373836,
+      "pct_revisado": 40
+    },
+    {
+      "pct_anuladas": 65.0243638332431,
+      "pct_monto": 57.44221819382989,
+      "pct_revisado": 41
+    },
+    {
+      "pct_anuladas": 65.95831077422848,
+      "pct_monto": 58.08516804224889,
+      "pct_revisado": 42
+    },
+    {
+      "pct_anuladas": 66.81104493773687,
+      "pct_monto": 58.54211579250134,
+      "pct_revisado": 43
+    },
+    {
+      "pct_anuladas": 67.54195993502978,
+      "pct_monto": 58.957444605348584,
+      "pct_revisado": 44
+    },
+    {
+      "pct_anuladas": 68.21873308067136,
+      "pct_monto": 61.23974754995386,
+      "pct_revisado": 45
+    },
+    {
+      "pct_anuladas": 69.05793178126692,
+      "pct_monto": 61.830273083507606,
+      "pct_revisado": 46
+    },
+    {
+      "pct_anuladas": 69.87005955603682,
+      "pct_monto": 62.270919032862345,
+      "pct_revisado": 47
+    },
+    {
+      "pct_anuladas": 70.4656199242014,
+      "pct_monto": 63.1905968577798,
+      "pct_revisado": 48
+    },
+    {
+      "pct_anuladas": 71.26421223605847,
+      "pct_monto": 63.71954345930159,
+      "pct_revisado": 49
+    },
+    {
+      "pct_anuladas": 71.94098538170006,
+      "pct_monto": 64.35882474933139,
+      "pct_revisado": 50
+    },
+    {
+      "pct_anuladas": 72.83432593394694,
+      "pct_monto": 64.86884652406187,
+      "pct_revisado": 51
+    },
+    {
+      "pct_anuladas": 73.60584731997834,
+      "pct_monto": 65.30778286724407,
+      "pct_revisado": 52
+    },
+    {
+      "pct_anuladas": 74.25554953979426,
+      "pct_monto": 65.67693448661342,
+      "pct_revisado": 53
+    },
+    {
+      "pct_anuladas": 75.0406063887385,
+      "pct_monto": 66.25397738242796,
+      "pct_revisado": 54
+    },
+    {
+      "pct_anuladas": 75.81212777476989,
+      "pct_monto": 66.90827762913285,
+      "pct_revisado": 55
+    },
+    {
+      "pct_anuladas": 76.63779101245262,
+      "pct_monto": 69.31902867215348,
+      "pct_revisado": 56
+    },
+    {
+      "pct_anuladas": 77.49052517596101,
+      "pct_monto": 69.71132619067085,
+      "pct_revisado": 57
+    },
+    {
+      "pct_anuladas": 78.01840822956144,
+      "pct_monto": 70.08909102085136,
+      "pct_revisado": 58
+    },
+    {
+      "pct_anuladas": 78.74932322685436,
+      "pct_monto": 70.36965149596381,
+      "pct_revisado": 59
+    },
+    {
+      "pct_anuladas": 79.50730914997293,
+      "pct_monto": 72.03630261817047,
+      "pct_revisado": 60
+    },
+    {
+      "pct_anuladas": 80.45479155387115,
+      "pct_monto": 72.53192457261729,
+      "pct_revisado": 61
+    },
+    {
+      "pct_anuladas": 81.18570655116405,
+      "pct_monto": 72.8104841317318,
+      "pct_revisado": 62
+    },
+    {
+      "pct_anuladas": 82.01136978884678,
+      "pct_monto": 74.26345519592614,
+      "pct_revisado": 63
+    },
+    {
+      "pct_anuladas": 82.74228478613969,
+      "pct_monto": 74.44880288607878,
+      "pct_revisado": 64
+    },
+    {
+      "pct_anuladas": 83.67623172712507,
+      "pct_monto": 75.75652843758594,
+      "pct_revisado": 65
+    },
+    {
+      "pct_anuladas": 84.61017866811045,
+      "pct_monto": 76.54660928441805,
+      "pct_revisado": 66
+    },
+    {
+      "pct_anuladas": 85.58473199783433,
+      "pct_monto": 77.5059964201427,
+      "pct_revisado": 67
+    },
+    {
+      "pct_anuladas": 86.31564699512724,
+      "pct_monto": 77.7761903223467,
+      "pct_revisado": 68
+    },
+    {
+      "pct_anuladas": 86.99242014076881,
+      "pct_monto": 78.05872902229112,
+      "pct_revisado": 69
+    },
+    {
+      "pct_anuladas": 87.47969680563075,
+      "pct_monto": 78.85708978131281,
+      "pct_revisado": 70
+    },
+    {
+      "pct_anuladas": 88.12939902544667,
+      "pct_monto": 79.16334554777579,
+      "pct_revisado": 71
+    },
+    {
+      "pct_anuladas": 88.94152680021656,
+      "pct_monto": 79.66701031218938,
+      "pct_revisado": 72
+    },
+    {
+      "pct_anuladas": 89.6859772604223,
+      "pct_monto": 80.15854656723884,
+      "pct_revisado": 73
+    },
+    {
+      "pct_anuladas": 90.3221440173254,
+      "pct_monto": 81.74774843215395,
+      "pct_revisado": 74
+    },
+    {
+      "pct_anuladas": 90.82295614510016,
+      "pct_monto": 82.13358703555183,
+      "pct_revisado": 75
+    },
+    {
+      "pct_anuladas": 91.43205197617759,
+      "pct_monto": 82.44553291515571,
+      "pct_revisado": 76
+    },
+    {
+      "pct_anuladas": 91.93286410395235,
+      "pct_monto": 82.89587377397734,
+      "pct_revisado": 77
+    },
+    {
+      "pct_anuladas": 92.25771521386031,
+      "pct_monto": 83.09086005027578,
+      "pct_revisado": 78
+    },
+    {
+      "pct_anuladas": 92.83974011911208,
+      "pct_monto": 83.36022404666888,
+      "pct_revisado": 79
+    },
+    {
+      "pct_anuladas": 93.35408770979967,
+      "pct_monto": 83.67535150019768,
+      "pct_revisado": 80
+    },
+    {
+      "pct_anuladas": 93.69247428262047,
+      "pct_monto": 83.90382879009526,
+      "pct_revisado": 81
+    },
+    {
+      "pct_anuladas": 94.05793178126692,
+      "pct_monto": 84.11262625572414,
+      "pct_revisado": 82
+    },
+    {
+      "pct_anuladas": 94.4775311315647,
+      "pct_monto": 84.35027682737294,
+      "pct_revisado": 83
+    },
+    {
+      "pct_anuladas": 94.72116946399566,
+      "pct_monto": 84.5694991108079,
+      "pct_revisado": 84
+    },
+    {
+      "pct_anuladas": 94.97834325933947,
+      "pct_monto": 96.7296324469611,
+      "pct_revisado": 85
+    },
+    {
+      "pct_anuladas": 95.2490525175961,
+      "pct_monto": 96.91083270102156,
+      "pct_revisado": 86
+    },
+    {
+      "pct_anuladas": 95.53329723876557,
+      "pct_monto": 97.06563394274164,
+      "pct_revisado": 87
+    },
+    {
+      "pct_anuladas": 95.81754195993503,
+      "pct_monto": 97.31605355416798,
+      "pct_revisado": 88
+    },
+    {
+      "pct_anuladas": 96.12885760693015,
+      "pct_monto": 97.52765956641866,
+      "pct_revisado": 89
+    },
+    {
+      "pct_anuladas": 96.39956686518678,
+      "pct_monto": 97.68452160744685,
+      "pct_revisado": 90
+    },
+    {
+      "pct_anuladas": 96.62966973470493,
+      "pct_monto": 97.80719143639402,
+      "pct_revisado": 91
+    },
+    {
+      "pct_anuladas": 97.10341093665403,
+      "pct_monto": 98.04445573717925,
+      "pct_revisado": 92
+    },
+    {
+      "pct_anuladas": 97.52301028695182,
+      "pct_monto": 98.3104229247016,
+      "pct_revisado": 93
+    },
+    {
+      "pct_anuladas": 97.72604223064428,
+      "pct_monto": 98.42641403213229,
+      "pct_revisado": 94
+    },
+    {
+      "pct_anuladas": 98.03735787763941,
+      "pct_monto": 98.62843958542192,
+      "pct_revisado": 95
+    },
+    {
+      "pct_anuladas": 98.38927991337303,
+      "pct_monto": 98.99956721745296,
+      "pct_revisado": 96
+    },
+    {
+      "pct_anuladas": 98.60584731997834,
+      "pct_monto": 99.24127096989062,
+      "pct_revisado": 97
+    },
+    {
+      "pct_anuladas": 98.89009204114781,
+      "pct_monto": 99.42365806962873,
+      "pct_revisado": 98
+    },
+    {
+      "pct_anuladas": 99.12019491066594,
+      "pct_monto": 99.53261763138293,
+      "pct_revisado": 99
+    },
+    {
+      "pct_anuladas": 100,
+      "pct_monto": 100,
+      "pct_revisado": 100
+    }
+  ],
+  "generado": "2026-12-04T22:50:13-05:00",
+  "meses_test": 2,
+  "monto_anulado": 129681138.30598484,
+  "monto_total": 6323408331.23077,
+  "niveles": [
+    {
+      "nivel": "ALTO",
+      "regla": "probabilidad ≥ 4 %",
+      "ordenes": 13778,
+      "pct_ordenes": 2.8416625933007054,
+      "anuladas": 893,
+      "tasa_observada": 6.481347075047177,
+      "pct_de_las_anuladas": 12.087168381158635
+    },
+    {
+      "nivel": "MEDIO",
+      "regla": "entre 2 % y 4 %",
+      "ordenes": 53585,
+      "pct_ordenes": 11.05171215430529,
+      "anuladas": 1681,
+      "tasa_observada": 3.1370719417747503,
+      "pct_de_las_anuladas": 22.75311315646995
+    },
+    {
+      "nivel": "BAJO",
+      "regla": "menor a 2 %",
+      "ordenes": 417494,
+      "pct_ordenes": 86.10662525239401,
+      "anuladas": 4814,
+      "tasa_observada": 1.1530704632880953,
+      "pct_de_las_anuladas": 65.15971846237142
+    }
+  ],
+  "ordenes": 484857,
+  "prevalencia": 1.5237482391715496,
+  "sectores": [
+    {
+      "sector": "Salud",
+      "ordenes": 85010,
+      "anuladas": 1063,
+      "tasa_anulacion": 1.2504411245735796,
+      "recall_top5": 13.54656632173095,
+      "precision_top5": 3.387438249823571,
+      "lift_top5": 2.7089945965898568,
+      "monto_anulado": 9231289.203976426,
+      "pct_monto_top5": 7.464309145093175
+    },
+    {
+      "sector": "Educación",
+      "ordenes": 36519,
+      "anuladas": 825,
+      "tasa_anulacion": 2.259098003778855,
+      "recall_top5": 3.0303030303030303,
+      "precision_top5": 1.3691128148959475,
+      "lift_top5": 0.6060440107537588,
+      "monto_anulado": 19578901.896979235,
+      "pct_monto_top5": 1.3049177742092857
+    },
+    {
+      "sector": "Municipal",
+      "ordenes": 214915,
+      "anuladas": 3022,
+      "tasa_anulacion": 1.4061373100993415,
+      "recall_top5": 39.47716743878226,
+      "precision_top5": 11.10180532291085,
+      "lift_top5": 7.895249804676987,
+      "monto_anulado": 40816023.63616168,
+      "pct_monto_top5": 17.35019662289011
+    },
+    {
+      "sector": "Gobierno regional",
+      "ordenes": 51612,
+      "anuladas": 854,
+      "tasa_anulacion": 1.6546539564442377,
+      "recall_top5": 5.503512880562061,
+      "precision_top5": 1.820999612553274,
+      "lift_top5": 1.1005319906686133,
+      "monto_anulado": 13208150.053707898,
+      "pct_monto_top5": 5.249379764484372
+    },
+    {
+      "sector": "Seguridad y justicia",
+      "ordenes": 16608,
+      "anuladas": 216,
+      "tasa_anulacion": 1.300578034682081,
+      "recall_top5": 12.5,
+      "precision_top5": 3.2490974729241877,
+      "lift_top5": 2.498194945848375,
+      "monto_anulado": 3258084.734727777,
+      "pct_monto_top5": 16.525085515370332
+    },
+    {
+      "sector": "Saneamiento",
+      "ordenes": 3484,
+      "anuladas": 53,
+      "tasa_anulacion": 1.521239954075775,
+      "recall_top5": 11.320754716981131,
+      "precision_top5": 3.4285714285714284,
+      "lift_top5": 2.2538005390835583,
+      "monto_anulado": 646649.3636842818,
+      "pct_monto_top5": 5.733572125053837
+    },
+    {
+      "sector": "Otros",
+      "ordenes": 76709,
+      "anuladas": 1355,
+      "tasa_anulacion": 1.7664159355486317,
+      "recall_top5": 13.874538745387454,
+      "precision_top5": 4.900938477580813,
+      "lift_top5": 2.774509886913259,
+      "monto_anulado": 42942039.41674643,
+      "pct_monto_top5": 4.826588587031558
+    }
+  ],
+  "servicios_basicos": {
+    "anuladas": 1116,
+    "cortes": [
+      {
+        "pct_revisado": 5,
+        "ordenes_revisadas": 4425,
+        "anuladas_halladas": 153,
+        "recall": 13.709677419354838,
+        "precision": 3.457627118644068,
+        "lift": 2.741749589939858,
+        "monto_anulado_hallado": 885770.0161295381,
+        "pct_monto_anulado": 8.9671545339374,
+        "anuladas_halladas_al_azar": 55.803783307342876
+      },
+      {
+        "pct_revisado": 10,
+        "ordenes_revisadas": 8850,
+        "anuladas_halladas": 290,
+        "recall": 25.985663082437277,
+        "precision": 3.2768361581920904,
+        "lift": 2.5983901342567277,
+        "monto_anulado_hallado": 1653108.0867910483,
+        "pct_monto_anulado": 16.735355008211368,
+        "anuladas_halladas_al_azar": 111.60756661468575
+      }
+    ],
+    "descripcion": "Salud y saneamiento",
+    "ordenes": 88494
+  }
+}
