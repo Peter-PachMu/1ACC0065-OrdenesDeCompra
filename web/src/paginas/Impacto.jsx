@@ -59,6 +59,10 @@ export default function Impacto() {
           <Kpi etiqueta="Veces mejor que el azar" valor={numero(halladas / Math.max(alAzar, 1), 1)} detalle="más anuladas por orden revisada" color="verde" />
           <Kpi etiqueta="Dinero de órdenes anuladas" valor={soles(dinero)} detalle={`${porcentaje(punto.pct_monto)} de ${soles(d.monto_anulado)}`} color="naranja" />
         </div>
+        <p className="en-palabras">
+          <strong>En palabras simples:</strong> de cada 1 000 órdenes que se revisen siguiendo el orden de riesgo del sistema, unas{' '}
+          <strong>{numero((halladas / Math.max(revisadas, 1)) * 1000)}</strong> estarían anuladas; revisando al azar serían unas <strong>{numero((alAzar / Math.max(revisadas, 1)) * 1000)}</strong>.
+        </p>
         <div className="grafico">
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={datosCurva} margin={{ top: 8, right: 16, bottom: 18, left: 0 }}>
@@ -90,14 +94,13 @@ export default function Impacto() {
         <Tarjeta titulo="Resultados por sector" ayuda="En cada sector se revisa el 5 % de sus órdenes de mayor riesgo.">
           <div className="tabla-contenedor">
             <table>
-              <thead><tr><th>Sector</th><th className="num">Órdenes</th><th className="num">Anuladas</th><th className="num">Halladas</th><th>Veces mejor</th></tr></thead>
+              <thead><tr><th>Sector</th><th className="num">Órdenes</th><th className="num">Anuladas</th><th>Veces mejor</th></tr></thead>
               <tbody>
-                {d.sectores.map((s) => (
+                {[...d.sectores].sort((a, b) => b.lift_top5 - a.lift_top5).map((s) => (
                   <tr key={s.sector}>
                     <td>{s.sector} {CRITICOS.includes(s.sector) && <Insignia tipo="medio">servicio crítico</Insignia>}</td>
                     <td className="num">{numero(s.ordenes)}</td>
                     <td className="num">{numero(s.anuladas)}</td>
-                    <td className="num">{porcentaje(s.recall_top5)}</td>
                     <td>
                       <span className="barra-valor"><span className="barra-fondo"><span className="barra-relleno" style={{ width: (s.lift_top5 / maxLift) * 100 + '%' }} /></span>{numero(s.lift_top5, 1)}</span>
                     </td>
@@ -128,9 +131,7 @@ export default function Impacto() {
       </div>
 
       <Aviso tipo="info">
-        <strong>Cómo usar estos resultados.</strong> El sistema sirve para <em>priorizar</em> revisiones cuando no se puede revisar todo; no demuestra que una entidad o un proveedor haya hecho algo
-        indebido. Una anulación puede deberse a un error de registro o a un cambio de planes. Los datos públicos disponibles aportan poca información, por eso el resultado es útil pero modesto.
-        No se incluyen las anulaciones masivas, que son depuraciones administrativas de una entidad.
+          <strong>Cómo usar estos resultados.</strong> El sistema prioriza revisiones preventivas a partir de metadatos públicos del OSCE; sus alertas orientan la fiscalización y no constituyen prueba de irregularidad. No se incluyen las anulaciones masivas de carácter administrativo.
       </Aviso>
     </div>
   )

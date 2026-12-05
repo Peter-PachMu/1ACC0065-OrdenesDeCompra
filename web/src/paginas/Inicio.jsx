@@ -49,7 +49,7 @@ export default function Inicio({ ir, sesion }) {
         <div className="rejilla-kpi">
           <Kpi etiqueta="Anuladas detectadas" valor={porcentaje(c5.recall)} detalle="revisando solo el 5 % de las órdenes de mayor riesgo" color="azul" />
           <Kpi etiqueta="Efectividad frente al azar" valor={`${numero(c5.lift, 1)} veces`} detalle="más anuladas halladas que revisando al azar" color="verde" />
-          <Kpi etiqueta="Precisión en ese 5 %" valor={porcentaje(c5.precision, 2)} detalle={`contra ${porcentaje(impacto.prevalencia, 2)} al azar`} color="naranja" />
+          <Kpi etiqueta="Por cada 1 000 órdenes revisadas" valor={`${numero(c5.precision * 10)} anuladas`} detalle={`si se eligieran al azar serían unas ${numero(impacto.prevalencia * 10)}`} color="naranja" />
           <Kpi etiqueta="Respuesta de la predicción" valor={p95 !== undefined ? milisegundos(p95) : 'Sin consultas'} detalle={p95 !== undefined ? 'percentil 95 · meta: menos de 100 ms' : 'se mide al usar el simulador · meta: menos de 100 ms'} color="gris" />
         </div>
       )}
@@ -84,7 +84,6 @@ export default function Inicio({ ir, sesion }) {
               <dt>Fecha</dt><dd>{fechaHora(ultimo.inicio)}</dd>
               <dt>Estado</dt><dd><Insignia tipo={ultimo.estado === 'terminado' ? 'bajo' : 'medio'}>{ultimo.estado}</Insignia></dd>
               <dt>Nodos</dt><dd>{ultimo.nodos}</dd>
-              <dt>AUC-PR en prueba</dt><dd>{numero(ultimo.auc_pr_test, 4)}</dd>
               <dt>Veces mejor que el azar</dt><dd>{numero(ultimo.lift_top5_test, 1)}</dd>
               <dt>Duración</dt><dd>{numero(ultimo.segundos, 1)} s</dd>
             </dl>

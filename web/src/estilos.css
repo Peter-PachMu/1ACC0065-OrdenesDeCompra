@@ -222,3 +222,5 @@ tr:last-child td { border-bottom: none; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+.en-palabras { background: #f2f6fd; border-left: 4px solid var(--azul-2); padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; font-size: 15px; }

@@ -6,13 +6,15 @@ import { filaPrediccion } from './Inicio.jsx'
 import { OBJETOS, TIPOS_CONTRATACION, SECTORES, NIVELES, etiquetaDe } from '../catalogos.js'
 import { porcentaje, numero, milisegundos, hora } from '../formato.js'
 
+// Ejemplos para probar el sistema. El «alto» combina lo que más pesa en el modelo: una entidad con muchas
+// anulaciones previas, bienes por catálogo, empresa contratista y una descripción corta.
 const EJEMPLOS = {
-  a: { monto: '3500', largo: '60', finDeMes: false, contratista: 'juridica', objeto: 'BIENES', tipo: 'CATALOGO', sector: 'EDUCACION', tasa: '8' },
-  b: { monto: '1200', largo: '140', finDeMes: false, contratista: 'natural', objeto: 'SERVICIOS', tipo: 'HASTA_8_UIT', sector: 'MUNICIPAL', tasa: '0.5' },
+  a: { monto: '4500', largo: '30', finDeMes: true, contratista: 'juridica', objeto: 'BIENES', tipo: 'CATALOGO', sector: 'SANEAMIENTO', tasa: '25' },
+  b: { monto: '1200', largo: '150', finDeMes: false, contratista: 'natural', objeto: 'SERVICIOS', tipo: 'HASTA_8_UIT', sector: 'MUNICIPAL', tasa: '0.3' },
 }
 
 export default function Simulador() {
-  const [f, setF] = useState(EJEMPLOS.a)
+  const [f, setF] = useState(EJEMPLOS.b)
   const [errores, setErrores] = useState({})
   const [cargando, setCargando] = useState(false)
   const [resultado, setResultado] = useState(null)
@@ -75,8 +77,8 @@ export default function Simulador() {
         <Tarjeta titulo="Datos de la orden" ayuda="Ingresa los datos de una orden de compra o de servicio para estimar su riesgo de anulación.">
           <div className="ejemplos">
             <span>Probar con un ejemplo:</span>
-            <button type="button" className="boton boton-chico" onClick={() => { setF(EJEMPLOS.a); setErrores({}) }}>Bienes por catálogo</button>
-            <button type="button" className="boton boton-chico" onClick={() => { setF(EJEMPLOS.b); setErrores({}) }}>Servicio de un profesional</button>
+            <button type="button" className="boton boton-chico" onClick={() => { setF(EJEMPLOS.a); setErrores({}) }}>Caso de riesgo alto</button>
+            <button type="button" className="boton boton-chico" onClick={() => { setF(EJEMPLOS.b); setErrores({}) }}>Caso de riesgo bajo</button>
           </div>
           <form onSubmit={calcular} noValidate className="formulario">
             <div className="fila-campos">
